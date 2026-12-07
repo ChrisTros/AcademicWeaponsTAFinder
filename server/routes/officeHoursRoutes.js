@@ -2,7 +2,6 @@ const express = require('express');
 const router = express.Router();
 const prisma = require('../config/prisma');
 
-const { getOfficeHours } = require('../controllers/officeHoursController');
 
 // GET /api/office-hourse
 router.get('/', async (req, res) => {

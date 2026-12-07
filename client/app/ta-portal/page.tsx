@@ -45,6 +45,7 @@ export default function TAPortalPage() {
         const user = getCurrentUser();
 
         if (!user || user.role.toLowerCase() !== "ta") {
+             await Promise.resolve();
             setError("Sign in using a TA account to open the TA Portal.");
             setLoading(false);
             return;
@@ -71,8 +72,16 @@ export default function TAPortalPage() {
     }, []);
 
     useEffect(() => {
-        void loadData();
-    }, [loadData]);
+    let active = true;
+
+    queueMicrotask(() => {
+        if (active) void loadData();
+    });
+
+    return () => {
+        active = false;
+    };
+}, [loadData]);
 
     const handleSave = async (data: OfficeHourInput) => {
         const user = getCurrentUser();
