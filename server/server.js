@@ -46,6 +46,10 @@ app.get('/api/courses', async (_req, res) => {
 const officeHoursRoutes = require('./routes/officeHoursRoutes');
 app.use('/api/office-hours', officeHoursRoutes);
 
+// Routes for managing TA office hours
+const officeHoursRoutes = require('./routes/officeHoursRoutes');
+app.use('/api/office-hours', officeHoursRoutes);
+
 // Health check endpoint
 app.get('/api/health', (req, res) => {
     res.status(200).json({ status: 'OK', message: 'TA Finder Backend Skeleton is running!' });
