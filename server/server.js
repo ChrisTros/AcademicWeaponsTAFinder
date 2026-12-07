@@ -42,9 +42,6 @@ app.get('/api/courses', async (_req, res) => {
     }
 });
 
-// Routes for managing TA office hours
-const officeHoursRoutes = require('./routes/officeHoursRoutes');
-app.use('/api/office-hours', officeHoursRoutes);
 
 // Routes for managing TA office hours
 const officeHoursRoutes = require('./routes/officeHoursRoutes');
