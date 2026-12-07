@@ -40,6 +40,8 @@ Our codebase is structured into a monorepo mirroring our Sprint 3 architecture:
 * open the terminal
 * cd server
 * npm install
+* npx prisma migrate dev
+* npx prisma generate
 * npm run dev
 * The backend will run at http://localhost:5000
 * Verify by running http://localhost:5000/api/health
