@@ -1,7 +1,7 @@
 # AcademicWeaponsTAFinder
 
 ## Members:
-- Chris Trostel
+- Chris Trostel: Completed final presentation slides, presented System overview, Set up initial full-stack repository infrastructure.
 - Eldar Cakolli
 - Kurt Grenzberg
 - Jacob Taylor
