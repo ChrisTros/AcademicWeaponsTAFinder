@@ -3,7 +3,7 @@
 ## Members:
 - Kurt Grenzberg: Implemented the front end and early front end test run info.
 - Chris Trostel: Completed final presentation slides, presented System overview, Set up initial full-stack repository infrastructure.
-- Eldar Cakolli: Updated README, implemented backend functionality for storing/removing attendance intent, and presented Design System.
+- Eldar Cakolli: Updated README, implemented functionality for storing/removing attendance intent, and presented Design System.
 - Jacob Taylor: Inserted data for functional demonstration, presented live demo, Set up backend, and frontend backend integration.
 
 ## Project Purpose:
