@@ -1,60 +1,141 @@
 "use client";
 
-import { useState } from "react";
-import {
-    mockCurrentUser,
-    mockCourses,
-    mockSessions,
-    OfficeHourSession,
-} from "@/data/mockData";
+import { useEffect, useState } from "react";
+import { apiRequest } from "@/lib/api";
+import type { Course, OfficeHourRecord, OfficeHourSession } from "@/lib/types";
 import TADetailsModal from "@/components/TADetailsModal";
+import { getCurrentUser } from "@/lib/currentUser";
 
 export default function DashboardPage() {
     // Filter courses to only what the student is enrolled in (US1)
-    const enrolledCourses = mockCourses.filter((course) =>
-        mockCurrentUser.enrolledCourseIds.includes(course.id)
-    );
-
-    const [selectedCourseId, setSelectedCourseId] = useState<string>("ALL");
-    const [sessions, setSessions] = useState<OfficeHourSession[]>(
-        mockSessions.filter((s) => mockCurrentUser.enrolledCourseIds.includes(s.courseId))
-    );
+        const [courses, setCourses] = useState<Course[]>([]);
+    const [selectedCourseId, setSelectedCourseId] = useState("ALL");
+    const [sessions, setSessions] = useState<OfficeHourSession[]>([]);
     const [selectedSession, setSelectedSession] = useState<OfficeHourSession | null>(null);
+    const [loading, setLoading] = useState(true);
+    const [loadError, setLoadError] = useState("");
 
-    // Filter displayed sessions based on selected course pill (US1)
-    const visibleSessions =
-        selectedCourseId === "ALL"
-            ? sessions
-            : sessions.filter((s) => s.courseId === selectedCourseId);
+    useEffect(() => {
+        let isActive = true;
+        const currentUser = getCurrentUser();
 
-    // Toggle "Intent to Attend" / "Remove Intent" (US4 & US5)
-    const handleToggleIntent = (sessionId: string) => {
-        setSessions((prev) =>
-            prev.map((session) => {
-                if (session.id !== sessionId) return session;
-                const nextIntent = !session.userHasIntent;
-                return {
-                    ...session,
-                    userHasIntent: nextIntent,
-                    attendanceCount: nextIntent
-                        ? session.attendanceCount + 1
-                        : Math.max(0, session.attendanceCount - 1),
-                };
+        apiRequest<OfficeHourRecord[]>("/office-hours")
+            .then((records) => {
+                if (!isActive) return;
+
+                const databaseCourses = Array.from(
+                    new Map(
+                        records.map((record) => {
+                            const id = String(record.courseId);
+                            return [
+                                id,
+                                {
+                                    id,
+                                    code: record.course.courseCode,
+                                    name: record.course.courseName
+                                }
+                            ];
+                        })
+                    ).values()
+                );
+
+                setCourses(databaseCourses);
+                setSessions(records.map((record) => ({
+                    id: String(record.id),
+                    courseId: String(record.courseId),
+                    courseCode: record.course.courseCode,
+                    courseName: record.course.courseName,
+                    taId: String(record.taId),
+                    taName: record.ta.name,
+                    taEmail: record.ta.email,
+                    day: record.day,
+                    startTime: record.startTime,
+                    endTime: record.endTime,
+                    timeRange: `${record.startTime} - ${record.endTime}`,
+                    location: record.location,
+                    virtualLink: record.virtualLink ?? undefined,
+                    status: record.status,
+                    attendanceCount: record.attendanceIntents?.length ?? 0,
+                    userHasIntent: currentUser !== null &&
+                        record.attendanceIntents?.some(
+                            (intent) => intent.studentId === Number(currentUser.id)
+                         ) === true
+                })));
             })
-        );
+            .catch((error: unknown) => {
+                if (isActive) {
+                    setLoadError(error instanceof Error ? error.message : "Could not load office hours.");
+                }
+            })
+            .finally(() => {
+                if (isActive) setLoading(false);
+            });
+
+        return () => {
+            isActive = false;
+        };
+    }, []);
+
+    const visibleSessions = selectedCourseId === "ALL"
+        ? sessions
+        : sessions.filter((session) => session.courseId === selectedCourseId);
+
+        const handleToggleIntent = async (sessionId: string) => {
+        const currentUser = getCurrentUser();
+        const session = sessions.find((item) => item.id === sessionId);
+
+        if (!currentUser || !session) {
+            setLoadError("Choose a database account before signing up.");
+            return;
+        }
+
+        setLoadError("");
+
+        try {
+            await apiRequest<void>(`/office-hours/${sessionId}/intent`, {
+                method: session.userHasIntent ? "DELETE" : "POST",
+                body: JSON.stringify({
+                    studentId: Number(currentUser.id)
+                })
+            });
+
+            setSessions((previous) =>
+                previous.map((item) => {
+                    if (item.id !== sessionId) return item;
+
+                    const nextIntent = !item.userHasIntent;
+                    return {
+                        ...item,
+                        userHasIntent: nextIntent,
+                        attendanceCount: nextIntent
+                            ? item.attendanceCount + 1
+                            : Math.max(0, item.attendanceCount - 1)
+                    };
+                })
+            );
+        } catch (error) {
+            setLoadError(
+                error instanceof Error
+                    ? error.message
+                    : "Could not update attendance intent."
+            );
+        }
     };
 
     const getCourseCode = (courseId: string) =>
-        mockCourses.find((c) => c.id === courseId)?.code ?? "Unknown";
+        courses.find((course) => course.id === courseId)?.code ?? "Unknown";
 
     return (
         <main style={{ maxWidth: "800px", margin: "0 auto", padding: "32px 20px", fontFamily: "sans-serif" }}>
             <header style={{ marginBottom: "24px" }}>
                 <h1 style={{ margin: "0 0 6px 0" }}>TA Office Hours</h1>
                 <p style={{ margin: 0, color: "#666" }}>
-                    Welcome back, {mockCurrentUser.name}
+                    Browse office hours available in the database.
                 </p>
             </header>
+            
+            {loadError && <p role="alert" style={{ color: "#b91c1c" }}>{loadError}</p>}
+            {loading && <p>Loading office hours…</p>}
 
             {/* Course Filter Pills (US1) */}
             <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", marginBottom: "24px" }}>
@@ -72,7 +153,7 @@ export default function DashboardPage() {
                     All Enrolled Courses
                 </button>
 
-                {enrolledCourses.map((course) => (
+                {courses.map((course) => (
                     <button
                         key={course.id}
                         onClick={() => setSelectedCourseId(course.id)}
