@@ -3,7 +3,7 @@
 ## Members:
 - Chris Trostel
 - Eldar Cakolli
-- Kurt Grenzberg
+- Kurt Grenzberg: Implemented the front end and early front end test run info.
 - Jacob Taylor
 
 ## Project Purpose:
