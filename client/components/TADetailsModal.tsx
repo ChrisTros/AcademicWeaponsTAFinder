@@ -1,6 +1,6 @@
 "use client";
 
-import { OfficeHourSession } from "../data/mockData";
+import { OfficeHourSession } from "@/lib/types";
 
 interface TADetailsModalProps {
     session: OfficeHourSession | null;
