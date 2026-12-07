@@ -17,6 +17,7 @@ model User {
   id                Int                @id @default(autoincrement())
   name              String
   email             String             @unique
+  passwordHash      String?
   role              String
   officeHours       OfficeHour[]
   attendanceIntents AttendanceIntent[]
@@ -39,6 +40,8 @@ model OfficeHour {
   startTime         String
   endTime           String
   location          String
+  virtualLink       String?
+  status            String @default("active")
 
 // Connect with TA holding office hours
   taId              Int

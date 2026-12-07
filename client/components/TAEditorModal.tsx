@@ -1,184 +1,120 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { OfficeHourSession, mockCourses } from "@/data/mockData";
+import { useState, type CSSProperties, type FormEvent } from "react";
+import type { Course, OfficeHourInput, OfficeHourSession } from "@/lib/types";
 
 interface TAEditorModalProps {
     isOpen: boolean;
-    initialSession: OfficeHourSession | null; // null = creating a new session
+    initialSession: OfficeHourSession | null;
+    courses: Course[];
     onClose: () => void;
-    onSave: (data: {
-        courseId: string;
-        day: string;
-        timeRange: string;
-        location: string;
-        virtualLink: string;
-    }) => void;
+    onSave: (data: OfficeHourInput) => void | Promise<void>;
 }
 
 export default function TAEditorModal({
     isOpen,
     initialSession,
+    courses = [],
     onClose,
-    onSave,
+    onSave
 }: TAEditorModalProps) {
-    const [courseId, setCourseId] = useState(mockCourses[0].id);
-    const [day, setDay] = useState("Monday");
-    const [timeRange, setTimeRange] = useState("");
-    const [location, setLocation] = useState("");
-    const [virtualLink, setVirtualLink] = useState("");
-
-    useEffect(() => {
-        if (initialSession) {
-            setCourseId(initialSession.courseId);
-            setDay(initialSession.day);
-            setTimeRange(initialSession.timeRange);
-            setLocation(initialSession.location);
-            setVirtualLink(initialSession.virtualLink ?? "");
-        } else {
-            setCourseId(mockCourses[0].id);
-            setDay("Monday");
-            setTimeRange("");
-            setLocation("");
-            setVirtualLink("");
-        }
-    }, [initialSession, isOpen]);
+    const [courseId, setCourseId] = useState(initialSession?.courseId ?? courses[0]?.id ?? "");
+    const [day, setDay] = useState(initialSession?.day ?? "Monday");
+    const [startTime, setStartTime] = useState(initialSession?.startTime ?? "");
+    const [endTime, setEndTime] = useState(initialSession?.endTime ?? "");
+    const [location, setLocation] = useState(initialSession?.location ?? "");
+    const [virtualLink, setVirtualLink] = useState(initialSession?.virtualLink ?? "");
 
     if (!isOpen) return null;
 
-    const handleSubmit = (e: React.FormEvent) => {
-        e.preventDefault();
-        onSave({ courseId, day, timeRange, location, virtualLink });
+    const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        await onSave({ courseId, day, startTime, endTime, location, virtualLink });
     };
 
     return (
-        <div
-            onClick={onClose}
-            style={{
-                position: "fixed",
-                inset: 0,
-                backgroundColor: "rgba(0, 0, 0, 0.5)",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "center",
-                zIndex: 50,
-            }}
-        >
-            <div
-                onClick={(e) => e.stopPropagation()}
-                style={{
-                    backgroundColor: "#fff",
-                    color: "#111",
-                    padding: "24px",
-                    borderRadius: "10px",
-                    width: "100%",
-                    maxWidth: "440px",
-                    boxShadow: "0 10px 25px rgba(0,0,0,0.2)",
-                }}
-            >
-                <h2 style={{ marginTop: 0 }}>
-                    {initialSession ? "Edit Office Hours" : "Add Office Hours"}
-                </h2>
+        <div onClick={onClose} style={overlayStyle}>
+            <div onClick={(event) => event.stopPropagation()} style={modalStyle}>
+                <h2>{initialSession ? "Edit Office Hours" : "Add Office Hours"}</h2>
 
-                <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: "12px" }}>
-                    <label>
-                        <strong>Course</strong>
-                        <select
-                            value={courseId}
-                            onChange={(e) => setCourseId(e.target.value)}
-                            style={{ width: "100%", padding: "8px", marginTop: "4px" }}
-                        >
-                            {mockCourses.map((c) => (
-                                <option key={c.id} value={c.id}>
-                                    {c.code} - {c.name}
-                                </option>
-                            ))}
-                        </select>
-                    </label>
+                {courses.length === 0 ? (
+                    <p>Add a course to the database before scheduling office hours.</p>
+                ) : (
+                    <form onSubmit={handleSubmit} style={{ display: "grid", gap: 12 }}>
+                        <label>
+                            Course
+                            <select required value={courseId} onChange={(event) => setCourseId(event.target.value)} style={fieldStyle}>
+                                {courses.map((course) => (
+                                    <option key={course.id} value={course.id}>
+                                        {course.code} — {course.name}
+                                    </option>
+                                ))}
+                            </select>
+                        </label>
 
-                    <label>
-                        <strong>Day</strong>
-                        <select
-                            value={day}
-                            onChange={(e) => setDay(e.target.value)}
-                            style={{ width: "100%", padding: "8px", marginTop: "4px" }}
-                        >
-                            {["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"].map((d) => (
-                                <option key={d} value={d}>
-                                    {d}
-                                </option>
-                            ))}
-                        </select>
-                    </label>
+                        <label>
+                            Day
+                            <select value={day} onChange={(event) => setDay(event.target.value)} style={fieldStyle}>
+                                {["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"].map((weekday) => (
+                                    <option key={weekday} value={weekday}>{weekday}</option>
+                                ))}
+                            </select>
+                        </label>
 
-                    <label>
-                        <strong>Time Range</strong>
-                        <input
-                            type="text"
-                            required
-                            placeholder="e.g., 2:00 PM - 4:00 PM"
-                            value={timeRange}
-                            onChange={(e) => setTimeRange(e.target.value)}
-                            style={{ width: "100%", padding: "8px", marginTop: "4px", boxSizing: "border-box" }}
-                        />
-                    </label>
+                        <label>
+                            Start time
+                            <input required type="time" value={startTime} onChange={(event) => setStartTime(event.target.value)} style={fieldStyle} />
+                        </label>
 
-                    <label>
-                        <strong>Physical Location</strong>
-                        <input
-                            type="text"
-                            required
-                            placeholder="e.g., Sennott Square 5502 or Virtual Only"
-                            value={location}
-                            onChange={(e) => setLocation(e.target.value)}
-                            style={{ width: "100%", padding: "8px", marginTop: "4px", boxSizing: "border-box" }}
-                        />
-                    </label>
+                        <label>
+                            End time
+                            <input required type="time" value={endTime} onChange={(event) => setEndTime(event.target.value)} style={fieldStyle} />
+                        </label>
 
-                    <label>
-                        <strong>Virtual Meeting Link (Optional)</strong>
-                        <input
-                            type="url"
-                            placeholder="https://zoom.us/j/..."
-                            value={virtualLink}
-                            onChange={(e) => setVirtualLink(e.target.value)}
-                            style={{ width: "100%", padding: "8px", marginTop: "4px", boxSizing: "border-box" }}
-                        />
-                    </label>
+                        <label>
+                            Location
+                            <input required value={location} onChange={(event) => setLocation(event.target.value)} style={fieldStyle} />
+                        </label>
 
-                    <div style={{ display: "flex", gap: "10px", marginTop: "12px" }}>
-                        <button
-                            type="button"
-                            onClick={onClose}
-                            style={{
-                                flex: 1,
-                                padding: "10px",
-                                borderRadius: "6px",
-                                border: "1px solid #ccc",
-                                backgroundColor: "#fff",
-                                cursor: "pointer",
-                            }}
-                        >
-                            Cancel
-                        </button>
-                        <button
-                            type="submit"
-                            style={{
-                                flex: 1,
-                                padding: "10px",
-                                borderRadius: "6px",
-                                border: "none",
-                                backgroundColor: "#111",
-                                color: "#fff",
-                                fontWeight: "bold",
-                                cursor: "pointer",
-                            }}
-                        >
-                            Save Changes
-                        </button>
-                    </div>
-                </form>
+                        <label>
+                            Virtual link (optional)
+                            <input type="url" value={virtualLink} onChange={(event) => setVirtualLink(event.target.value)} style={fieldStyle} />
+                        </label>
+
+                        <div style={{ display: "flex", gap: 10 }}>
+                            <button type="button" onClick={onClose}>Cancel</button>
+                            <button type="submit">Save</button>
+                        </div>
+                    </form>
+                )}
             </div>
         </div>
     );
 }
+
+const overlayStyle: CSSProperties = {
+    position: "fixed",
+    inset: 0,
+    background: "rgba(0,0,0,0.5)",
+    display: "flex",
+    alignItems: "center",
+    justifyContent: "center",
+    zIndex: 50
+};
+
+const modalStyle: CSSProperties = {
+    background: "#fff",
+    color: "#111",
+    padding: 24,
+    borderRadius: 10,
+    width: "100%",
+    maxWidth: 440
+};
+
+const fieldStyle: CSSProperties = {
+    display: "block",
+    width: "100%",
+    padding: 8,
+    marginTop: 4,
+    boxSizing: "border-box"
+};
