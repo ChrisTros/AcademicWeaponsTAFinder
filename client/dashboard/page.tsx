@@ -1,12 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import {
-    mockCurrentUser,
-    mockCourses,
-    mockSessions,
-    OfficeHourSession,
-} from "@/data/mockData";
+
 import TADetailsModal from "@/components/TADetailsModal";
 
 export default function DashboardPage() {
